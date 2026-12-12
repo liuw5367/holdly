@@ -1,5 +1,5 @@
 import type { PlanDetailView, PlanMemberView, PlanMode, PlanRecordItemView, PlanRecordMemberNoteView, PlanRecordView, PlanSummaryView } from './plans.types'
-import { and, asc, desc, eq, inArray, isNull } from 'drizzle-orm'
+import { and, asc, desc, eq, inArray, isNull, or } from 'drizzle-orm'
 import { db } from '~/db'
 import { planDefaultItems, planMembers, planRecordItems, planRecordMemberNotes, planRecords, plans, profiles } from '~/db/schema'
 import { calculatePlanRecordAmounts } from '~/lib/plan-record-amounts'
@@ -387,4 +387,23 @@ export async function getPlanRecordDetail(planId: string, userId: string, year: 
     members: membersMap.get(planId) || [],
     startingValue: toAmount(access.plan.startingValue),
   }
+}
+
+export async function getPlanHistory(planId: string, userId: string, months: { year: number, month: number }[]) {
+  if (!months.length || !await getActivePlanForUser(planId, userId))
+    return null
+
+  return db.select({
+    year: planRecords.year,
+    month: planRecords.month,
+    memberId: planRecordItems.memberId,
+    itemType: planRecordItems.itemType,
+    name: planRecordItems.name,
+    amount: planRecordItems.amount,
+  }).from(planRecords).innerJoin(planRecordItems, eq(planRecordItems.recordId, planRecords.id)).where(and(
+    eq(planRecords.planId, planId),
+    isNull(planRecords.deletedAt),
+    isNull(planRecordItems.deletedAt),
+    or(...months.map(({ year, month }) => and(eq(planRecords.year, year), eq(planRecords.month, month)))),
+  ))
 }

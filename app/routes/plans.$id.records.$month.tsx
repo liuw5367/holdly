@@ -6,6 +6,7 @@ import {
 import { useMemo, useState } from 'react'
 import { Form, data as loaderDataFn, redirect, useActionData, useLoaderData, useNavigation } from 'react-router'
 import { SubPageHeader } from '~/components/page-header'
+import { PlanHistoryPopover, PlanHistoryProvider } from '~/components/plan-history'
 import { PublicAvatar } from '~/components/public-avatar'
 import { Button } from '~/components/ui/button'
 import {
@@ -143,70 +144,74 @@ export default function PlansRecordsMonth() {
         </div>
       </div>
 
-      <div className="space-y-4">
-        {memberGroups.length === 0
-          ? <div className="rounded-xl border px-4 py-8 text-center text-sm" style={{ color: 'var(--color-muted)', borderColor: 'var(--color-hairline)' }}>暂无收支记录</div>
-          : memberGroups.map((group) => {
-              const note = memberNoteMap.get(group.member.userId)?.trim()
-              return (
-                <section key={group.member.userId} className="overflow-hidden rounded-xl border" style={{ background: 'var(--color-surface-card)', borderColor: 'var(--color-hairline)' }}>
-                  <div className="flex flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: 'var(--color-hairline)' }}>
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <PublicAvatar
-                        emoji={group.member.avatarEmoji}
-                        nickname={group.member.displayName}
-                        size="sm"
-                        backgroundColor={memberToneMap.get(group.member.userId)?.backgroundColor}
-                        textColor={memberToneMap.get(group.member.userId)?.textColor}
-                      />
-                      <span className="truncate text-sm font-medium" style={{ color: 'var(--color-ink)' }}>{group.member.displayName}</span>
-                    </div>
-                    <div className="min-w-0 break-words font-[family-name:var(--font-mono)] text-xs tabular-nums sm:whitespace-nowrap" style={{ color: 'var(--color-muted)' }}>
-                      收入
-                      {' '}
-                      {group.totalIncome.toLocaleString()}
-                      {' · 支出 '}
-                      {group.totalExpense.toLocaleString()}
-                      {' · '}
-                      <span style={{ color: group.netIncome > 0 ? 'var(--color-success)' : group.netIncome < 0 ? 'var(--color-error)' : 'var(--color-muted)' }}>
-                        净额
+      <PlanHistoryProvider key={data.record.id} current={data.record} url={`/plans/${data.planId}/records/${monthKey}/history`}>
+        <div className="space-y-4">
+          {memberGroups.length === 0
+            ? <div className="rounded-xl border px-4 py-8 text-center text-sm" style={{ color: 'var(--color-muted)', borderColor: 'var(--color-hairline)' }}>暂无收支记录</div>
+            : memberGroups.map((group) => {
+                const note = memberNoteMap.get(group.member.userId)?.trim()
+                return (
+                  <section key={group.member.userId} className="overflow-hidden rounded-xl border" style={{ background: 'var(--color-surface-card)', borderColor: 'var(--color-hairline)' }}>
+                    <div className="flex flex-col gap-2 border-b px-4 py-3 sm:flex-row sm:items-center sm:justify-between" style={{ borderColor: 'var(--color-hairline)' }}>
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <PublicAvatar
+                          emoji={group.member.avatarEmoji}
+                          nickname={group.member.displayName}
+                          size="sm"
+                          backgroundColor={memberToneMap.get(group.member.userId)?.backgroundColor}
+                          textColor={memberToneMap.get(group.member.userId)?.textColor}
+                        />
+                        <span className="truncate text-sm font-medium" style={{ color: 'var(--color-ink)' }}>{group.member.displayName}</span>
+                      </div>
+                      <div className="min-w-0 break-words font-[family-name:var(--font-mono)] text-xs tabular-nums sm:whitespace-nowrap" style={{ color: 'var(--color-muted)' }}>
+                        收入
                         {' '}
-                        {group.netIncome > 0 ? '+' : ''}
-                        {group.netIncome.toLocaleString()}
-                      </span>
+                        {group.totalIncome.toLocaleString()}
+                        {' · 支出 '}
+                        {group.totalExpense.toLocaleString()}
+                        {' · '}
+                        <PlanHistoryPopover target={{ memberId: group.member.userId, itemType: 'net' }} className="rounded">
+                          <span style={{ color: group.netIncome > 0 ? 'var(--color-success)' : group.netIncome < 0 ? 'var(--color-error)' : 'var(--color-muted)' }}>
+                            净额
+                            {' '}
+                            {group.netIncome > 0 ? '+' : ''}
+                            {group.netIncome.toLocaleString()}
+                          </span>
+                        </PlanHistoryPopover>
+                      </div>
                     </div>
-                  </div>
 
-                  {group.incomeItems.map(item => (
-                    <div key={item.id} className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0" style={{ borderColor: 'var(--color-hairline)' }}>
-                      <span className="w-8 shrink-0 text-xs" style={{ color: 'var(--color-success)' }}>收入</span>
-                      <span className="min-w-0 flex-1 truncate text-sm" style={{ color: 'var(--color-ink)' }}>{item.name}</span>
-                      <span className="font-[family-name:var(--font-mono)] text-sm font-medium tabular-nums" style={{ color: 'var(--color-success)' }}>
-                        +
-                        {item.amount.toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
-                  {group.expenseItems.map(item => (
-                    <div key={item.id} className="flex items-center gap-3 border-b px-4 py-3 last:border-b-0" style={{ borderColor: 'var(--color-hairline)' }}>
-                      <span className="w-8 shrink-0 text-xs" style={{ color: 'var(--color-error)' }}>支出</span>
-                      <span className="min-w-0 flex-1 truncate text-sm" style={{ color: 'var(--color-ink)' }}>{item.name}</span>
-                      <span className="font-[family-name:var(--font-mono)] text-sm font-medium tabular-nums" style={{ color: 'var(--color-error)' }}>
-                        -
-                        {item.amount.toLocaleString()}
-                      </span>
-                    </div>
-                  ))}
-                  {note && (
-                    <p className="border-t px-4 py-3 text-sm leading-6 whitespace-pre-wrap" style={{ color: 'var(--color-muted)', borderColor: 'var(--color-hairline)' }}>
-                      备注：
-                      {note}
-                    </p>
-                  )}
-                </section>
-              )
-            })}
-      </div>
+                    {group.incomeItems.map(item => (
+                      <PlanHistoryPopover key={item.id} target={item} className="flex w-full items-center gap-3 border-b border-(--color-hairline) px-4 py-3 last:border-b-0">
+                        <span className="w-8 shrink-0 text-xs" style={{ color: 'var(--color-success)' }}>收入</span>
+                        <span className="min-w-0 flex-1 truncate text-sm" style={{ color: 'var(--color-ink)' }}>{item.name}</span>
+                        <span className="font-[family-name:var(--font-mono)] text-sm font-medium tabular-nums" style={{ color: 'var(--color-success)' }}>
+                          +
+                          {item.amount.toLocaleString()}
+                        </span>
+                      </PlanHistoryPopover>
+                    ))}
+                    {group.expenseItems.map(item => (
+                      <PlanHistoryPopover key={item.id} target={item} className="flex w-full items-center gap-3 border-b border-(--color-hairline) px-4 py-3 last:border-b-0">
+                        <span className="w-8 shrink-0 text-xs" style={{ color: 'var(--color-error)' }}>支出</span>
+                        <span className="min-w-0 flex-1 truncate text-sm" style={{ color: 'var(--color-ink)' }}>{item.name}</span>
+                        <span className="font-[family-name:var(--font-mono)] text-sm font-medium tabular-nums" style={{ color: 'var(--color-error)' }}>
+                          -
+                          {item.amount.toLocaleString()}
+                        </span>
+                      </PlanHistoryPopover>
+                    ))}
+                    {note && (
+                      <p className="border-t px-4 py-3 text-sm leading-6 whitespace-pre-wrap" style={{ color: 'var(--color-muted)', borderColor: 'var(--color-hairline)' }}>
+                        备注：
+                        {note}
+                      </p>
+                    )}
+                  </section>
+                )
+              })}
+        </div>
+      </PlanHistoryProvider>
 
       <Dialog open={deleteOpen} onOpenChange={setDeleteOpen}>
         <DialogContent>

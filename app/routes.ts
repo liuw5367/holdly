@@ -33,6 +33,7 @@ export default [
     route('plans/:id', 'routes/plans.$id.tsx'),
     route('plans/:id/edit', 'routes/plans.$id.edit.tsx'),
     route('plans/:id/records/:month', 'routes/plans.$id.records.$month.tsx'),
+    route('plans/:id/records/:month/history', 'routes/plan-history.ts'),
     route('plans/:id/records/:month/edit', 'routes/plans.$id.records.$month.edit.tsx'),
     route('settings', 'routes/settings.tsx'),
     route('settings/account', 'routes/settings.account.tsx'),

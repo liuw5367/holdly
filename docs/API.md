@@ -314,6 +314,7 @@
 | 类型 | 说明 |
 |---|---|
 | Loader | 返回月度记录详情（items + memberNotes + members + currentUserId），客户端按成员派生分组和小计 |
+| GET `/plans/:id/records/:month/history` | 仅当前计划成员可读。返回所选月之前七个月的有效明细数组（year、month、memberId、itemType、name、amount），与详情当月数据合并，最早一个月仅用于计算差额。未登录返回 401，月份格式错误返回 400，无权限返回 404 |
 | Action `delete-record` | 需 `confirmMonth` 匹配，软删除记录，redirect `/plans/:id` |
 
 ### `POST /plans/:id/records/:month/edit`
