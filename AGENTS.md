@@ -42,7 +42,7 @@ Supabase Auth，每请求创建 client（`app/lib/supabase.server.ts`）。支�
 
 ## 开发流程
 
-1. 开发前先创建 GitHub Issue，更新开发状态，应用，需求细节参考 `docs/REQUIREMENT.md`。
+1. 开发前参考 `docs/REQUIREMENT.md` 核对需求。
 2. 代码变更后，如有不一致须同步更新 `docs/` 下相关文档（REQUIREMENT.md、API.md、ARCHITECTURE.md 等）。
 3. 提交前必须通过 `pnpm typecheck` 和 `pnpm lint`，零错误。
 4. 推送后创建 PR，合并前运行 `/check` 做最终审查。
